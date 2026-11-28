@@ -2,53 +2,52 @@
 {
   flake.nixosModules.plasma = { config, lib, pkgs, ... }:
   {
+    # enable kde plasma
     services = {
       desktopManager.plasma6.enable = true;
-      displayManager.plasma-login-manager = {
-        enable = true;
-        settings = {
-          # Configure custom wallpaper for the login greeter
-          "Greeter][Wallpaper][org.kde.image][General" = {
-            Image = "../../wallapers/mountains.jpg";
-          };
-        };
+      displayManager.plasma-login-manager.enable = true;
+    };
+
+    # Unlock KDE Wallet with LUKS password
+    boot.initrd.systemd.enable = true;
+    systemd.services.plasmalogin.serviceConfig.KeyringMode = "inherit";
+    security.pam.services.plasmalogin-autologin.rules.auth = {
+      systemd_loadkey = {
+        order = 0;
+        control = "optional";
+        modulePath = "${pkgs.systemd}/lib/security/pam_systemd_loadkey.so";
+      };
+      plasmalogin = {
+        order = 1;
+        control = "include";
+        modulePath = "plasmalogin";
       };
     };
 
-    systemd.services.plasmalogin.environment = {
-      QT_SCALE_FACTOR = "1.2";
-    };
-
-    
-
-    environment.plasma6.excludePackages = with pkgs.kdePackages; [
-      kmail
-      ktnef
-      kontact
-    ];
-
-    environment.systemPackages = with pkgs; [
+    environment.systemPackages = with pkgs.kdePackages; [
         # KDE Utilities
-        kdePackages.kcalc # Calculator
-        kdePackages.kcharselect # Character map
-        kdePackages.kclock # Clock app
-        kdePackages.kcolorchooser # Color picker
-        kdePackages.kolourpaint # Simple paint program
-        kdePackages.ksystemlog # System log viewer
-        kdiff3 # File/directory comparison tool
-        kdePackages.ktorrent
-        kdePackages.kdeconnect-kde
+        kcharselect # Character map
+        kclock # Clock app
+        kcolorchooser # Color picker
+        kolourpaint # Simple paint program
+        ksystemlog # System log viewer
+        ktorrent
+        kdeconnect-kde
+        krecorder
+        audiotube
+        koko
+        kmag
+        neochat
+        kmplot
+        kfind
+        kamoso
+        kompare
+        k3b
+        kalk
+        filelight
         # Hardware/System Utilities (Optional)
-        kdePackages.isoimagewriter # Write hybrid ISOs to USB
-        kdePackages.partitionmanager # Disk and partition management
-        hardinfo2 # System benchmarks and hardware info
-        wayland-utils # Wayland diagnostic tools
-        wl-clipboard # Wayland copy/paste support
-        vlc # Media player
-        kdePackages.kwallet
-        kdePackages.kwallet-pam # Auto-unlocks wallet at login
-        kdePackages.kwalletmanager # GUI to manage wallet keys
-        libsecret
+        isoimagewriter # Write hybrid ISOs to USB
+        partitionmanager # Disk and partition management
     ];
 
     # Enable KWallet integration

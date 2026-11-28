@@ -1,11 +1,11 @@
 # docs
 command to generate the post quantum password protected age key
 ```bash
-nix run nixpkgs#age -- keygen -pq | nix run nixpkgs#age -- -p -o admin.age
+nix shell nixpkgs#age -c sh -c 'age-keygen -pq | age -p -o admin.age'
 ```
 command to generate the post quantum age key
 ```bash
-nix run nixpkgs#age -- keygen -pq
+nix shell nixpkgs#age -c age-keygen -pq
 ```
 command to create or edit the secret
 ```bash
@@ -100,4 +100,17 @@ echo "Private Key: $(echo "$CONF" | grep -oE '[0-9a-f]{128}')"
 echo "$CONF" | nix run nixpkgs#yggdrasil -- -useconf -exportkey
 echo "Public Key:  $(echo "$CONF" | nix run nixpkgs#yggdrasil -- -useconf -publickey)"
 echo "IPv6 Addr:   $(echo "$CONF" | nix run nixpkgs#yggdrasil -- -useconf -address)"
+```
+```bash
+nix shell nixpkgs#age nixpkgs#sops nixpkgs#jq -c bash -c '
+  set -euo pipefail
+  read -rp "Target hostname: " h
+  [[ -n "$h" ]] || { echo "Hostname cannot be empty" >&2; exit 1; }
+  export SOPS_AGE_KEY="$(age -d admin.age)"
+  d=$(mktemp -d -p /dev/shm)
+  trap "rm -rf \"$d\"" EXIT
+  ssh-keygen -q -t ed25519 -N "" -C "root@$h" -f "$d/key"
+  sops set "secrets/${h}.yaml" "[\"ssh_host_ed25519_key\"]" "$(jq -Rs . < "$d/key")"
+  echo "Public key: $(cat "$d/key.pub")"
+'
 ```

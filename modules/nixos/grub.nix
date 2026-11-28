@@ -1,18 +1,38 @@
 { ... }:
 {
-  flake.nixosModules.grub = { config, lib, pkgs, modulesPath, root_disk, ... }:
+  flake.nixosModules.grub = { config, lib, pkgs, target_disk, ... }:
   {
     boot = {
-      loader.grub.enable = true;
-      loader.grub.device = root_disk;
-      kernelPackages = pkgs.linuxPackages_latest;
-      initrd = {
-        availableKernelModules = [ "nvme" "xhci_pci" "usbhid" "usb_storage" "sd_mod" "tpm_tis" "tpm_crb" ];
-      };
-      initrd.kernelModules = [ ];
-      extraModulePackages = [ ];
+      kernelPackages = lib.mkDefault pkgs.linuxPackages_latest;
       kernelModules = [ "kvm-amd" "kvm-intel" ];
+
+      loader = {
+        systemd-boot.enable = lib.mkForce false;
+        efi.canTouchEfiVariables = lib.mkDefault false;
+
+        grub = {
+          enable = true;
+          device = target_disk;
+          efiSupport = lib.mkDefault true;
+          efiInstallAsRemovable = lib.mkDefault true;
+        };
+      };
+
+      initrd = {
+        availableKernelModules = [
+          "nvme"
+          "ahci"
+          "sd_mod"
+          "uas"
+          "usb_storage"
+          "xhci_pci"
+          "ehci_pci"
+          "ohci_pci"
+          "uhci_hcd"
+          "usbhid"
+          "hid_generic"
+        ];
+      };
     };
   };
 }
-  

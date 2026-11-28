@@ -1,13 +1,13 @@
 { ... }:
 {
   flake.nixosModules.networking = { config, lib, pkgs, ... }:
-  { 
+  {
     networking = {
-      firewall = 
+      firewall =
       let
         tcpPorts = [ 22 443 1000];
         udpPorts = [ 443 9001 9002 9003];
-      in 
+      in
       {
         enable = true;
         allowedTCPPorts = tcpPorts;
@@ -16,15 +16,11 @@
           allowedTCPPorts = tcpPorts;
           allowedUDPPorts = udpPorts;
         };
-        interfaces."tailscale0" = {
-          allowedTCPPorts = tcpPorts;
-          allowedUDPPorts = udpPorts;
-        };
       };
-      # networkmanager.dns = "none"; 
+      # networkmanager.dns = "none";
       # nameservers = [
       #   "45.90.28.151"
-      #   "45.90.30.151"                
+      #   "45.90.30.151"
       #   "2a07:a8c0::5a:61e3"
       #   "2a07:a8c1::5a:61e3"
       # ];
@@ -35,11 +31,11 @@
       enable = true;
       openMulticastPort = true;          # local Wi-Fi / LAN discovery
       group = "wheel";                   # optional: let wheel users run yggdrasilctl
-    
+
       settings = {
         PrivateKeyPath = config.sops.secrets.yggdrasil.path;
         IfName = "ygg0";
-        IfMTU  = 1280;   
+        IfMTU  = 1280;
         Listen = [
           "tls://[::]:9003"
           "quic://[::]:9003"
@@ -74,22 +70,22 @@
             # Password = "local-mesh-secret";  # optional local password
           }
         ];
-    
+
         # Hide build info from NodeInfo
         NodeInfoPrivacy = true;
         # -------------------------------------------------
         # Optional advanced settings (uncomment to use)
         # -------------------------------------------------
-    
+
         # Only allow specific public keys to peer with you
         # AllowedPublicKeys = [
         #   "publickey1..."
         #   "publickey2..."
         # ];
-    
+
         # Create a private group (closed network)
         # GroupPassword = "your-very-long-shared-secret"
-    
+
         # Custom NodeInfo (shown to other nodes)
         # NodeInfo = {
         #   name = "my-nixos-node";

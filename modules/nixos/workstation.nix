@@ -2,7 +2,6 @@
 {
   flake.nixosModules.workstation = { config, lib, pkgs, inputs, ... }:
   {
-    
     system.stateVersion = "26.05"; 
     nix.settings.trusted-users = [ "root" "sudha" ];
     security = { polkit.enable = true; tpm2.enable = true; tpm2.pkcs11.enable = true; };
@@ -25,9 +24,7 @@
         graphics = { enable = true; enable32Bit = true; };
     };
     programs.nix-ld.enable = true;
-    users.users.sudha = { isNormalUser = true;
-    extraGroups = [ "wheel" "docker" "dialout" "tss" ];
-    };
+    users.mutableUsers = false;
     home-manager.users.sudha = {
         imports = [
             inputs.self.homeModules.sudha-cli

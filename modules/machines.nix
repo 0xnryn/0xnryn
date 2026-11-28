@@ -25,65 +25,46 @@ in
       module = { ... }:
       let hostName = "0xnryn-laptop0"; in
       {
+        networking = { inherit hostName; };
         sops.defaultSopsFile = ../secrets/${hostName}.yaml;
         sops.age.keyFile = "/etc/${hostName}.txt";
-
-       # 1. Create the bridge and assign the host IP
-         systemd.network = {
-          enable = true;
-          wait-online.enable = false; # Don't block boot waiting for virtual interfaces
-
-          netdevs."10-microbr".netdevConfig = {
-            Kind = "bridge";
-            Name = "microbr";
-          };
-
-          networks."10-microbr" = {
-            matchConfig.Name = "microbr";
-            address = [ "10.0.100.1/24" ];
-            networkConfig = {
-              ConfigureWithoutCarrier = true;
-              DHCPServer = true; # Automatically gives VMs 10.0.100.x + sets gateway to 10.0.100.1
-            };
-            dhcpServerConfig = {
-              EmitDNS = true;
-              DNS = [ "9.9.9.9" "149.112.112.112" ];
-            };
-          };
-          # 2. Declaratively plug ANY vm-* tap device into microbr the moment it appears
-          networks."11-microvm-tap" = {
-            matchConfig.Name = "vm-*";
-            networkConfig.Bridge = "microbr";
-          };
-        };
-
-        networking = {
-          inherit hostName;
-          networkmanager = {
-            enable = true;
-            unmanaged = [ "microbr" "interface-name:vm-*" ];
-          };
-          nat = {
-            enable = true;
-            internalInterfaces = [ "microbr" ];
-          };
-          firewall.trustedInterfaces = [ "microbr" ];
-        };
-
-
-
-
-        microvm.host.enable = true;
-        microvm.vms."0xnryn-microvm0" = {
-          flake = inputs.self;
-        };
         imports = NixosMods ++ [
           # extraMods
           inputs.microvm.nixosModules.host
         ] ++ map (moduleName: inputs.self.nixosModules.${moduleName}) [
-          "substituters" "networking" "workstation" "plasma" 
-          "lanzaboote" "ollama" "dualboot-0xnryn-laptop0" "15ach6-nvidia"
-          "kiwix"
+          "substituters"
+          "networking"
+          "workstation"
+          "plasma"
+          "lanzaboote"
+          "ollama"
+          "15ach6-nvidia"
+        ];
+      };
+    };
+    "0xnryn-usb0" = {
+      system = "x86_64-linux";
+      module = { ... }:
+      let hostName = "0xnryn-usb0"; in
+      {
+        networking = { inherit hostName; };
+        _module.args.target_disk = "/dev/disk/by-id/usb-REPLACE_WITH_YOUR_USB_ID";
+        sops.defaultSopsFile = ../secrets/${hostName}.yaml;
+        sops.age.keyFile = "/persist/etc/${hostName}.txt";
+        sops.secrets."sudha-password".neededForUsers = true;
+        users.users.sudha = { isNormalUser = true;
+          hashedPasswordFile = config.sops.secrets."sudha-password".path;
+          extraGroups = [ "wheel" "docker" "dialout" "tss" ];
+        };
+        imports = NixosMods ++ [
+          inputs.microvm.nixosModules.host
+        ] ++ map (moduleName: inputs.self.nixosModules.${moduleName}) [
+          "usb-disko"
+          "grub"
+          "substituters"
+          "networking"
+          "workstation"
+          "plasma"
         ];
       };
     };
@@ -98,7 +79,7 @@ in
         imports = NixosMods ++ [
           # extraMods
         ] ++ map (moduleName: inputs.self.nixosModules.${moduleName}) [
-          "substituters" "workstation-wsl" 
+          "substituters" "workstation-wsl"
         ];
       };
     };
@@ -119,7 +100,7 @@ in
           # extraMods
           inputs.microvm.nixosModules.host
         ] ++ map (moduleName: inputs.self.nixosModules.${moduleName}) [
-          "substituters" "server" "mbr-disko" "networking" 
+          "substituters" "server" "mbr-disko" "networking"
           # "kiwix"
         ];
       };
@@ -176,14 +157,14 @@ in
           ];
         };
 
-        imports = 
+        imports =
         NixosMods ++ [
           # extraMods
           inputs.microvm.nixosModules.microvm
         ] ++ map (moduleName: inputs.self.nixosModules.${moduleName}) [
-          "substituters" 
-          "microvm" 
-          "networking" 
+          "substituters"
+          "microvm"
+          "networking"
         ];
       };
     };
